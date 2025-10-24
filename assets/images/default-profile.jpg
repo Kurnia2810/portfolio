@@ -1,0 +1,7 @@
+<!-- SVG Placeholder for Profile -->
+<svg width="500" height="500" xmlns="http://www.w3.org/2000/svg">
+  <rect width="500" height="500" fill="#667eea"/>
+  <circle cx="250" cy="180" r="80" fill="#ffffff"/>
+  <path d="M 150 400 Q 250 300 350 400" fill="#ffffff"/>
+  <text x="250" y="460" font-family="Arial" font-size="24" fill="#ffffff" text-anchor="middle">Profile Photo</text>
+</svg>

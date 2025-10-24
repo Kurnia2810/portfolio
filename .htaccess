@@ -1,0 +1,175 @@
+# ============================================
+# .htaccess Configuration
+# 3D Portfolio Web Application
+# ============================================
+
+# Enable Rewrite Engine
+RewriteEngine On
+
+# ============================================
+# Security Headers
+# ============================================
+
+# Prevent directory browsing
+Options -Indexes
+
+# Disable server signature
+ServerSignature Off
+
+# Protect against XSS attacks
+<IfModule mod_headers.c>
+    Header set X-XSS-Protection "1; mode=block"
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ============================================
+# File Access Protection
+# ============================================
+
+# Protect .htaccess and other sensitive files
+<FilesMatch "^\.">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Protect database.sql file
+<Files "database.sql">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Protect README.md and other documentation
+<FilesMatch "\.(md|log|txt|sql)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Allow access to specific file types
+<FilesMatch "\.(html|css|js|png|jpg|jpeg|gif|ico|glb|gltf|json|woff|woff2|ttf|svg)$">
+    Order allow,deny
+    Allow from all
+</FilesMatch>
+
+# ============================================
+# PHP Configuration
+# ============================================
+
+# Set default charset
+php_value default_charset "UTF-8"
+
+# Set session timeout (30 minutes)
+php_value session.gc_maxlifetime 1800
+
+# Disable PHP errors in production (enable for development)
+# php_flag display_errors Off
+# php_flag log_errors On
+
+# Set maximum file upload size (adjust as needed)
+php_value upload_max_filesize 2M
+php_value post_max_size 2M
+
+# ============================================
+# Custom Error Pages (Optional)
+# ============================================
+
+# ErrorDocument 404 /404.html
+# ErrorDocument 403 /403.html
+# ErrorDocument 500 /500.html
+
+# ============================================
+# URL Rewriting (Optional)
+# ============================================
+
+# Redirect to HTTPS (uncomment in production with SSL)
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Remove .html extension from URLs (optional)
+# RewriteCond %{REQUEST_FILENAME} !-f
+# RewriteCond %{REQUEST_FILENAME} !-d
+# RewriteRule ^([^\.]+)$ $1.html [NC,L]
+
+# Redirect www to non-www (optional)
+# RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+# RewriteRule ^(.*)$ http://%1/$1 [R=301,L]
+
+# ============================================
+# Caching Configuration
+# ============================================
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    
+    # Images
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    
+    # 3D Models
+    ExpiresByType model/gltf-binary "access plus 1 year"
+    ExpiresByType model/gltf+json "access plus 1 year"
+    
+    # CSS and JavaScript
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    
+    # Fonts
+    ExpiresByType font/woff "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType application/font-woff "access plus 1 year"
+    
+    # HTML (no cache)
+    ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# ============================================
+# Compression
+# ============================================
+
+<IfModule mod_deflate.c>
+    # Compress HTML, CSS, JavaScript, Text, XML
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE text/javascript
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE text/xml
+</IfModule>
+
+# ============================================
+# MIME Types
+# ============================================
+
+<IfModule mod_mime.c>
+    # 3D Model formats
+    AddType model/gltf-binary .glb
+    AddType model/gltf+json .gltf
+    
+    # Web fonts
+    AddType application/font-woff .woff
+    AddType application/font-woff2 .woff2
+    AddType application/vnd.ms-fontobject .eot
+    AddType font/ttf .ttf
+    AddType font/otf .otf
+    
+    # Other
+    AddType application/json .json
+    AddType image/svg+xml .svg
+</IfModule>
+
+# ============================================
+# Performance Optimization
+# ============================================
+
+# Enable Keep-Alive
+<IfModule mod_headers.c>
+    Header set Connection keep-alive
+</IfModule>
+
+# ============================================
+# End of Configuration
+# ============================================

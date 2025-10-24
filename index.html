@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Experience</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            background: #0a0a0f;
+            color: #fff;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Landing Page */
+        .landing-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 15vh;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+
+        .landing-page.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .title-container {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeInUp 1s ease-out 0.5s both;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeInUp 1s ease-out 0.8s both;
+        }
+
+        .main-title {
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 300;
+            letter-spacing: 0.1em;
+        }
+
+        .cta-button {
+            pointer-events: all;
+            padding: 1.2rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            border: 2px solid rgba(102, 126, 234, 0.5);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-button.education {
+            background: linear-gradient(135deg, rgba(240, 147, 251, 0.2), rgba(102, 126, 234, 0.2));
+            border-color: rgba(240, 147, 251, 0.5);
+            box-shadow: 0 8px 32px rgba(240, 147, 251, 0.3);
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(102, 126, 234, 0.4);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .cta-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 48px rgba(102, 126, 234, 0.5);
+            border-color: rgba(102, 126, 234, 0.8);
+        }
+
+        .cta-button.education:hover {
+            box-shadow: 0 12px 48px rgba(240, 147, 251, 0.5);
+            border-color: rgba(240, 147, 251, 0.8);
+        }
+
+        .cta-button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Main Content Page */
+        .main-content {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            overflow-y: auto;
+        }
+
+        .main-content.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .content-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 100px 2rem 50px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .back-button {
+            position: fixed;
+            top: 2rem;
+            left: 2rem;
+            padding: 1rem 2rem;
+            background: rgba(102, 126, 234, 0.2);
+            border: 2px solid rgba(102, 126, 234, 0.5);
+            border-radius: 50px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .back-button:hover {
+            background: rgba(102, 126, 234, 0.3);
+            transform: translateX(-5px);
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4);
+        }
+
+        .card {
+            background: rgba(26, 26, 46, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 20px;
+            padding: 2rem;
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(102, 126, 234, 0.6);
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.3);
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #667eea, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-description {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .card-link {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            border: 1px solid rgba(102, 126, 234, 0.5);
+            border-radius: 25px;
+            color: #fff;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .card-link:hover {
+            background: rgba(102, 126, 234, 0.3);
+            border-color: rgba(102, 126, 234, 0.8);
+        }
+
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a0f;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            margin-top: 1.5rem;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tab-button {
+            padding: 0.8rem 1.5rem;
+            background: rgba(102, 126, 234, 0.2);
+            border: 2px solid rgba(102, 126, 234, 0.5);
+            border-radius: 25px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab-button:hover {
+            background: rgba(102, 126, 234, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: #667eea;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .section-content {
+            display: none !important;
+        }
+
+        .section-content.active {
+            display: block !important;
+        }
+        
+        .content-wrapper.section-content.active {
+            display: grid !important;
+        }
+
+        #portfolioGrid {
+            display: none;
+        }
+
+        #portfolioGrid.active {
+            display: grid;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 15px;
+            margin-bottom: 1.5rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        .alert-success {
+            background: rgba(46, 213, 115, 0.2);
+            border: 2px solid rgba(46, 213, 115, 0.5);
+            color: #2ed573;
+        }
+
+        .alert-error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 2px solid rgba(231, 76, 60, 0.5);
+            color: #ff6b6b;
+        }
+
+        @media (max-width: 768px) {
+            .cta-button {
+                padding: 1rem 2rem;
+                font-size: 1rem;
+            }
+            .content-wrapper {
+                padding: 80px 1rem 30px;
+            }
+            .back-button {
+                top: 1rem;
+                left: 1rem;
+                padding: 0.8rem 1.5rem;
+            }
+            .tab-button {
+                padding: 0.6rem 1.2rem;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading Experience...</div>
+    </div>
+
+    <div id="canvas-container"></div>
+    <canvas class="particles" id="particles"></canvas>
+
+    <!-- Admin Login Button -->
+    <a href="login.html" style="position: fixed; top: 2rem; right: 2rem; z-index: 100; padding: 0.8rem 1.5rem; background: rgba(102, 126, 234, 0.2); border: 2px solid rgba(102, 126, 234, 0.5); border-radius: 50px; color: #fff; font-weight: 600; text-decoration: none; backdrop-filter: blur(10px); transition: all 0.3s ease;">
+        🔐 Admin Login
+    </a>
+
+    <!-- Landing Page -->
+    <div class="landing-page" id="landingPage">
+        <div class="title-container">
+            <h1 class="main-title">Welcome to 3D Universe</h1>
+            <p class="subtitle">EXPLORE INTERACTIVE 3D EXPERIENCES</p>
+        </div>
+        <div class="button-container">
+            <button class="cta-button" onclick="enter360View()">
+                <span>360° View</span>
+            </button>
+            <button class="cta-button education" onclick="enterEducation()">
+                <span>3D Education</span>
+            </button>
+            <button class="cta-button" onclick="showProjects()" style="background: linear-gradient(135deg, rgba(240, 147, 251, 0.2), rgba(245, 87, 108, 0.2)); border-color: rgba(240, 147, 251, 0.5); box-shadow: 0 8px 32px rgba(240, 147, 251, 0.3);">
+                <span>💼 Projects</span>
+            </button>
+            <button class="cta-button" onclick="showContact()" style="background: linear-gradient(135deg, rgba(17, 169, 142, 0.2), rgba(56, 239, 125, 0.2)); border-color: rgba(56, 239, 125, 0.5); box-shadow: 0 8px 32px rgba(56, 239, 125, 0.3);">
+                <span>📱 Contact</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <button class="back-button" onclick="exitWorld()">← Back to Home</button>
+        
+        <!-- Navigation Tabs -->
+        <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 3rem; flex-wrap: wrap; padding: 0 2rem;">
+            <button class="tab-button active" onclick="showSection('education')" id="eduTab">
+                📚 3D Education
+            </button>
+            <button class="tab-button" onclick="showSection('portfolio')" id="portfolioTab">
+                💼 Projects
+            </button>
+            <button class="tab-button" onclick="showSection('contact')" id="contactTab">
+                📱 Contact
+            </button>
+        </div>
+
+        <!-- Education Section -->
+        <div class="content-wrapper section-content active" id="educationGrid">
+            <div class="card">
+                <span class="card-icon">🧠</span>
+                <h3 class="card-title">Three.js Journey</h3>
+                <p class="card-description">Learn to create stunning 3D experiences with Three.js. From basics to advanced techniques in WebGL rendering.</p>
+                <a href="https://threejs-journey.com/" target="_blank" class="card-link">Explore Course →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🎨</span>
+                <h3 class="card-title">Three.js Examples</h3>
+                <p class="card-description">Browse official Three.js examples showcasing various 3D techniques, materials, geometries, and effects.</p>
+                <a href="https://threejs.org/examples/" target="_blank" class="card-link">View Examples →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🤖</span>
+                <h3 class="card-title">AI-Powered 3D Models</h3>
+                <p class="card-description">Discover how AI is revolutionizing 3D modeling with tools like Luma AI, Meshy, and Rodin for instant 3D generation.</p>
+                <a href="https://lumalabs.ai/" target="_blank" class="card-link">Try Luma AI →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🌐</span>
+                <h3 class="card-title">WebGL Fundamentals</h3>
+                <p class="card-description">Deep dive into WebGL programming with comprehensive tutorials covering shaders, textures, and 3D mathematics.</p>
+                <a href="https://webglfundamentals.org/" target="_blank" class="card-link">Learn WebGL →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🎭</span>
+                <h3 class="card-title">Sketchfab 3D Models</h3>
+                <p class="card-description">Access millions of free 3D models. Perfect for prototyping, learning, and adding quality assets to your projects.</p>
+                <a href="https://sketchfab.com/features/gltf" target="_blank" class="card-link">Browse Models →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">⚡</span>
+                <h3 class="card-title">GSAP Animation Library</h3>
+                <p class="card-description">Professional-grade JavaScript animation library for creating smooth, performant animations in web applications.</p>
+                <a href="https://greensock.com/gsap/" target="_blank" class="card-link">Explore GSAP →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🔮</span>
+                <h3 class="card-title">Spline 3D Design</h3>
+                <p class="card-description">Create interactive 3D experiences directly in the browser. No code required, export for web integration.</p>
+                <a href="https://spline.design/" target="_blank" class="card-link">Try Spline →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🎮</span>
+                <h3 class="card-title">PlayCanvas Game Engine</h3>
+                <p class="card-description">Build stunning 3D games and interactive content with this powerful WebGL game engine.</p>
+                <a href="https://playcanvas.com/" target="_blank" class="card-link">Start Building →</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🌟</span>
+                <h3 class="card-title">Awwwards WebGL Sites</h3>
+                <p class="card-description">Get inspired by award-winning 3D websites showcasing cutting-edge design and interaction patterns.</p>
+                <a href="https://www.awwwards.com/websites/webgl/" target="_blank" class="card-link">View Gallery →</a>
+            </div>
+        </div>
+
+        <!-- Portfolio Section -->
+        <div class="content-wrapper section-content" id="portfolioGrid" style="display: none;">
+            <div id="projectsContainer">
+                <!-- Projects will be loaded here dynamically -->
+            </div>
+        </div>
+
+        <!-- Contact Section -->
+        <div class="section-content" id="contactSection" style="display: none; max-width: 1000px; margin: 0 auto; padding: 0 2rem;">
+            <div style="text-align: center; margin-bottom: 3rem;">
+                <h2 style="font-size: 3rem; margin-bottom: 1rem; background: linear-gradient(135deg, #667eea, #f093fb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+                    Let's Connect!
+                </h2>
+                <p style="color: rgba(255,255,255,0.7); font-size: 1.2rem;">
+                    Follow me on social media and let's stay connected!
+                </p>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem;">
+                <!-- Instagram - ACTIVE -->
+                <a href="https://www.instagram.com/krn_rma?igsh=MTY1dm9iOHUwamhjMA==" target="_blank" rel="noopener noreferrer"
+                   style="text-decoration: none;">
+                    <div class="card" style="background: linear-gradient(135deg, rgba(225, 48, 108, 0.2), rgba(193, 53, 132, 0.2)); border-color: rgba(225, 48, 108, 0.5); transition: all 0.4s;">
+                        <span class="card-icon" style="font-size: 4rem;">📸</span>
+                        <h3 class="card-title" style="background: linear-gradient(135deg, #E1306C, #C13584); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">Instagram</h3>
+                        <p class="card-description">Follow my daily updates, behind the scenes, and creative work on Instagram</p>
+                        <div style="margin-top: 1rem; padding: 0.5rem 1rem; background: rgba(225, 48, 108, 0.3); border-radius: 20px; display: inline-block;">
+                            <span style="color: #fff; font-weight: 600;">@krn_rma</span>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- WhatsApp - DUMMY -->
+                <div class="card" style="background: rgba(37, 211, 102, 0.1); border-color: rgba(37, 211, 102, 0.3); opacity: 0.6; cursor: not-allowed;">
+                    <span class="card-icon" style="font-size: 4rem;">💬</span>
+                    <h3 class="card-title" style="background: linear-gradient(135deg, #25D366, #128C7E); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">WhatsApp</h3>
+                    <p class="card-description">Chat with me directly via WhatsApp</p>
+                    <div style="margin-top: 1rem; padding: 0.5rem 1rem; background: rgba(37, 211, 102, 0.2); border-radius: 20px; display: inline-block;">
+                        <span style="color: rgba(255,255,255,0.5); font-weight: 600;">Coming Soon</span>
+                    </div>
+                </div>
+
+                <!-- Facebook - DUMMY -->
+                <div class="card" style="background: rgba(24, 119, 242, 0.1); border-color: rgba(24, 119, 242, 0.3); opacity: 0.6; cursor: not-allowed;">
+                    <span class="card-icon" style="font-size: 4rem;">👥</span>
+                    <h3 class="card-title" style="background: linear-gradient(135deg, #1877F2, #0C63D4); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Facebook</h3>
+                    <p class="card-description">Connect with me on Facebook</p>
+                    <div style="margin-top: 1rem; padding: 0.5rem 1rem; background: rgba(24, 119, 242, 0.2); border-radius: 20px; display: inline-block;">
+                        <span style="color: rgba(255,255,255,0.5); font-weight: 600;">Coming Soon</span>
+                    </div>
+                </div>
+
+                <!-- Twitter/X - DUMMY -->
+                <div class="card" style="background: rgba(29, 161, 242, 0.1); border-color: rgba(29, 161, 242, 0.3); opacity: 0.6; cursor: not-allowed;">
+                    <span class="card-icon" style="font-size: 4rem;">🐦</span>
+                    <h3 class="card-title" style="background: linear-gradient(135deg, #1DA1F2, #0C85D0); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Twitter / X</h3>
+                    <p class="card-description">Follow my tweets and updates</p>
+                    <div style="margin-top: 1rem; padding: 0.5rem 1rem; background: rgba(29, 161, 242, 0.2); border-radius: 20px; display: inline-block;">
+                        <span style="color: rgba(255,255,255,0.5); font-weight: 600;">Coming Soon</span>
+                    </div>
+                </div>
+
+                <!-- LinkedIn - DUMMY -->
+                <div class="card" style="background: rgba(10, 102, 194, 0.1); border-color: rgba(10, 102, 194, 0.3); opacity: 0.6; cursor: not-allowed;">
+                    <span class="card-icon" style="font-size: 4rem;">💼</span>
+                    <h3 class="card-title" style="background: linear-gradient(135deg, #0A66C2, #004182); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">LinkedIn</h3>
+                    <p class="card-description">View my professional profile</p>
+                    <div style="margin-top: 1rem; padding: 0.5rem 1rem; background: rgba(10, 102, 194, 0.2); border-radius: 20px; display: inline-block;">
+                        <span style="color: rgba(255,255,255,0.5); font-weight: 600;">Coming Soon</span>
+                    </div>
+                </div>
+
+                <!-- GitHub - DUMMY -->
+                <div class="card" style="background: rgba(36, 41, 46, 0.1); border-color: rgba(88, 96, 105, 0.3); opacity: 0.6; cursor: not-allowed;">
+                    <span class="card-icon" style="font-size: 4rem;">💻</span>
+                    <h3 class="card-title" style="background: linear-gradient(135deg, #6e5494, #4a3f6b); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">GitHub</h3>
+                    <p class="card-description">Check out my code repositories</p>
+                    <div style="margin-top: 1rem; padding: 0.5rem 1rem; background: rgba(88, 96, 105, 0.2); border-radius: 20px; display: inline-block;">
+                        <span style="color: rgba(255,255,255,0.5); font-weight: 600;">Coming Soon</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+    <script>
+        // Scene setup
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ 
+            antialias: true, 
+            alpha: true,
+            powerPreference: "high-performance"
+        });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x0a0a0f, 1);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        camera.position.set(0, 0, 5);
+
+        // Enhanced lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
+
+        const frontLight = new THREE.DirectionalLight(0xffffff, 1);
+        frontLight.position.set(0, 0, 5);
+        scene.add(frontLight);
+
+        const leftLight = new THREE.DirectionalLight(0x667eea, 0.8);
+        leftLight.position.set(-5, 2, 2);
+        scene.add(leftLight);
+
+        const rightLight = new THREE.DirectionalLight(0xf093fb, 0.8);
+        rightLight.position.set(5, 2, 2);
+        scene.add(rightLight);
+
+        // Background gradient
+        const canvas = document.createElement('canvas');
+        canvas.width = 2;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+        gradient.addColorStop(0, '#1a1a2e');
+        gradient.addColorStop(0.5, '#16213e');
+        gradient.addColorStop(1, '#0a0a0f');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 2, 256);
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        scene.background = texture;
+
+        // State tracking
+        const mouse = { x: 0, y: 0 };
+        const targetRotation = { x: 0, y: 0 };
+        const currentRotation = { x: 0, y: 0 };
+        let isInWorld = false;
+        let is360Mode = false;
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+
+        document.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            
+            if (!isInWorld) {
+                targetRotation.y = mouse.x * 0.5;
+                targetRotation.x = -mouse.y * 0.3; // Fixed: inverted Y axis
+            }
+        });
+
+        // Load 3D model
+        let headModel;
+        const loader = new THREE.GLTFLoader();
+        
+        // Fallback placeholder
+        const createPlaceholderHead = () => {
+            const group = new THREE.Group();
+            
+            // Robot body
+            const bodyGeometry = new THREE.BoxGeometry(1.2, 1.5, 1);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x2c3e50,
+                shininess: 50
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = -0.3;
+            group.add(body);
+
+            // Robot head
+            const headGeometry = new THREE.BoxGeometry(1, 1, 0.8);
+            const headMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x34495e,
+                shininess: 50
+            });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 0.8;
+            group.add(head);
+
+            // Eyes (glowing blue)
+            const eyeGeometry = new THREE.BoxGeometry(0.2, 0.2, 0.1);
+            const eyeMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x00f3ff,
+                emissive: 0x00f3ff,
+                emissiveIntensity: 1
+            });
+            
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(-0.25, 0.9, 0.45);
+            group.add(leftEye);
+
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(0.25, 0.9, 0.45);
+            group.add(rightEye);
+
+            // Antenna
+            const antennaGeometry = new THREE.CylinderGeometry(0.05, 0.05, 0.5);
+            const antennaMaterial = new THREE.MeshPhongMaterial({ color: 0x667eea });
+            const antenna = new THREE.Mesh(antennaGeometry, antennaMaterial);
+            antenna.position.set(0, 1.5, 0);
+            group.add(antenna);
+
+            return group;
+        };
+
+        // Load model
+        loader.load(
+            './assets/models/head.glb',
+            (gltf) => {
+                headModel = gltf.scene;
+                
+                // Center and scale
+                const box = new THREE.Box3().setFromObject(headModel);
+                const size = box.getSize(new THREE.Vector3());
+                const center = box.getCenter(new THREE.Vector3());
+                
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const scale = 2.5 / maxDim;
+                headModel.scale.multiplyScalar(scale);
+                
+                // Position at bottom center
+                headModel.position.set(0, -1.5, 0);
+
+                scene.add(headModel);
+                hideLoading();
+            },
+            (progress) => {
+                const percent = Math.round((progress.loaded / progress.total) * 100);
+                document.querySelector('.loading-text').textContent = `Loading 3D Model: ${percent}%`;
+            },
+            (error) => {
+                console.log('Using placeholder robot');
+                headModel = createPlaceholderHead();
+                headModel.position.set(0, -1.5, 0);
+                scene.add(headModel);
+                hideLoading();
+            }
+        );
+
+        function hideLoading() {
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('hidden');
+            }, 500);
+        }
+
+        // Particle system
+        const particleCanvas = document.getElementById('particles');
+        const particleCtx = particleCanvas.getContext('2d');
+        particleCanvas.width = window.innerWidth;
+        particleCanvas.height = window.innerHeight;
+
+        const particles = [];
+        for (let i = 0; i < 100; i++) {
+            particles.push({
+                x: Math.random() * particleCanvas.width,
+                y: Math.random() * particleCanvas.height,
+                size: Math.random() * 2 + 1,
+                speedX: (Math.random() - 0.5) * 0.5,
+                speedY: (Math.random() - 0.5) * 0.5,
+                opacity: Math.random() * 0.5 + 0.2
+            });
+        }
+
+        function animateParticles() {
+            particleCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+            
+            particles.forEach(p => {
+                particleCtx.beginPath();
+                particleCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                particleCtx.fillStyle = `rgba(102, 126, 234, ${p.opacity})`;
+                particleCtx.fill();
+
+                p.x += p.speedX;
+                p.y += p.speedY;
+
+                if (p.x < 0 || p.x > particleCanvas.width) p.speedX *= -1;
+                if (p.y < 0 || p.y > particleCanvas.height) p.speedY *= -1;
+            });
+
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // 360 View Controls
+        document.addEventListener('mousedown', (e) => {
+            if (is360Mode) {
+                isDragging = true;
+                document.body.style.cursor = 'grabbing';
+                dragStart.x = e.clientX;
+                dragStart.y = e.clientY;
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (is360Mode && isDragging && headModel) {
+                const dragDeltaX = (e.clientX - dragStart.x) * 0.01;
+                const dragDeltaY = (e.clientY - dragStart.y) * 0.01;
+                
+                headModel.rotation.y += dragDeltaX;
+                headModel.rotation.x = Math.max(-1, Math.min(1, headModel.rotation.x + dragDeltaY));
+                
+                dragStart.x = e.clientX;
+                dragStart.y = e.clientY;
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (is360Mode) {
+                isDragging = false;
+                document.body.style.cursor = 'grab';
+            }
+        });
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (headModel && !isInWorld && !is360Mode) {
+                currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05;
+                currentRotation.y += (targetRotation.y - currentRotation.y) * 0.05;
+
+                headModel.rotation.x = currentRotation.x;
+                headModel.rotation.y = currentRotation.y;
+
+                // Subtle floating
+                headModel.position.y = -1.5 + Math.sin(Date.now() * 0.001) * 0.1;
+            }
+
+            if (!isInWorld && !is360Mode) {
+                camera.position.x = mouse.x * 0.3;
+                camera.position.y = mouse.y * 0.2;
+                camera.lookAt(0, -0.5, 0);
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Enter 360 View Mode
+        function enter360View() {
+            is360Mode = true;
+            document.body.style.cursor = 'grab';
+            
+            // Hide landing page
+            gsap.to('#landingPage', {
+                opacity: 0,
+                duration: 0.8,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                    document.getElementById('landingPage').classList.add('hidden');
+                }
+            });
+
+            // Camera zoom closer for 360 view
+            gsap.to(camera.position, {
+                z: 3.5,
+                duration: 1.5,
+                ease: 'power2.inOut'
+            });
+
+            // Add back button for 360 mode
+            const backBtn = document.createElement('button');
+            backBtn.className = 'back-button';
+            backBtn.id = 'back360';
+            backBtn.innerHTML = '← Back to Home';
+            backBtn.onclick = exit360View;
+            document.body.appendChild(backBtn);
+
+            // Add instruction text
+            const instruction = document.createElement('div');
+            instruction.id = 'dragInstruction';
+            instruction.style.cssText = `
+                position: fixed;
+                bottom: 2rem;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(102, 126, 234, 0.2);
+                border: 2px solid rgba(102, 126, 234, 0.5);
+                border-radius: 50px;
+                padding: 1rem 2rem;
+                color: #fff;
+                backdrop-filter: blur(10px);
+                z-index: 100;
+                font-weight: 600;
+                animation: fadeInUp 1s ease-out;
+            `;
+            instruction.textContent = '🖱️ Click & Drag to Rotate 360°';
+            document.body.appendChild(instruction);
+        }
+
+        // Exit 360 View Mode
+        function exit360View() {
+            is360Mode = false;
+            isDragging = false;
+            document.body.style.cursor = 'default';
+            
+            // Remove back button and instruction
+            const backBtn = document.getElementById('back360');
+            const instruction = document.getElementById('dragInstruction');
+            if (backBtn) backBtn.remove();
+            if (instruction) instruction.remove();
+            
+            // Show landing page
+            document.getElementById('landingPage').classList.remove('hidden');
+            gsap.to('#landingPage', {
+                opacity: 1,
+                duration: 0.8,
+                ease: 'power2.inOut'
+            });
+
+            // Reset camera
+            gsap.to(camera.position, {
+                z: 5,
+                x: 0,
+                y: 0,
+                duration: 1.5,
+                ease: 'power2.inOut'
+            });
+
+            // Reset model rotation smoothly
+            if (headModel) {
+                gsap.to(headModel.rotation, {
+                    x: 0,
+                    y: 0,
+                    duration: 1.5,
+                    ease: 'power2.inOut'
+                });
+            }
+        }
+
+        // Enter Education Mode
+        function enterEducation() {
+            isInWorld = true;
+            
+            // Hide landing page
+            gsap.to('#landingPage', {
+                opacity: 0,
+                duration: 0.8,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                    document.getElementById('landingPage').classList.add('hidden');
+                }
+            });
+
+            // 360 rotation animation
+            if (headModel) {
+                gsap.to(headModel.rotation, {
+                    y: Math.PI * 2 + headModel.rotation.y,
+                    duration: 2,
+                    ease: 'power2.inOut'
+                });
+            }
+
+            // Camera zoom
+            gsap.to(camera.position, {
+                z: 3,
+                duration: 2,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                    // Show main content and default to education tab
+                    document.getElementById('mainContent').classList.add('active');
+                    showSection('education');
+                }
+            });
+        }
+
+        // Tab Switching
+        function showSection(sectionName) {
+            // Remove active from all sections
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.remove('active');
+                section.style.display = 'none';
+            });
+            
+            // Remove active from all tabs
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            
+            if (sectionName === 'education') {
+                document.getElementById('educationGrid').classList.add('active');
+                document.getElementById('educationGrid').style.display = 'block';
+                document.getElementById('eduTab').classList.add('active');
+            } else if (sectionName === 'portfolio') {
+                document.getElementById('portfolioGrid').classList.add('active');
+                document.getElementById('portfolioGrid').style.display = 'block';
+                document.getElementById('portfolioTab').classList.add('active');
+                loadProjects();
+            } else if (sectionName === 'contact') {
+                document.getElementById('contactSection').classList.add('active');
+                document.getElementById('contactSection').style.display = 'block';
+                document.getElementById('contactTab').classList.add('active');
+            }
+        }
+
+        // Load Projects from Database
+        async function loadProjects() {
+            try {
+                // Add a cache-busting timestamp to ensure latest projects are returned
+                const response = await fetch('php/project_crud_supabase.php?t=' + Date.now());
+                const data = await response.json();
+                
+                const container = document.getElementById('projectsContainer');
+                
+                if (data.success && data.data.length > 0) {
+                    container.innerHTML = '';
+                    container.style.display = 'grid';
+                    container.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))';
+                    container.style.gap = '1.5rem';
+                    
+                    data.data.forEach(project => {
+                        // Determine image URL - check if using Supabase or local
+                        const imageUrl = project.gambar.startsWith('http') 
+                            ? project.gambar 
+                            : `https://pgyynygdmcrhvwuslqlp.supabase.co/storage/v1/object/public/portfolio-images/${project.gambar}`;
+                        
+                        const card = document.createElement('div');
+                        card.className = 'card';
+                        card.innerHTML = `
+                            <img src="${imageUrl}" 
+                                 alt="${project.judul}" 
+                                 onerror="this.src='assets/images/default-project.jpg'"
+                                 style="width: 100%; height: 200px; object-fit: cover; border-radius: 15px; margin-bottom: 1rem; background: rgba(102, 126, 234, 0.1);">
+                            <span class="card-icon">💼</span>
+                            <h3 class="card-title">${project.judul}</h3>
+                            <p class="card-description">${project.deskripsi}</p>
+                            <a href="${project.link}" target="_blank" class="card-link">View Project →</a>
+                        `;
+                        container.appendChild(card);
+                    });
+                } else {
+                    container.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: rgba(255,255,255,0.6);">
+                            <div style="font-size: 4rem; margin-bottom: 1rem;">📭</div>
+                            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: rgba(255,255,255,0.8);">Belum Ada Project</h3>
+                            <p>Project akan ditampilkan di sini setelah ditambahkan oleh admin.</p>
+                            <a href="login.html" style="display: inline-block; margin-top: 1.5rem; padding: 0.8rem 1.5rem; background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3)); border: 2px solid rgba(102, 126, 234, 0.5); border-radius: 25px; color: #fff; text-decoration: none; transition: all 0.3s;">
+                                🔐 Login sebagai Admin
+                            </a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading projects:', error);
+                document.getElementById('projectsContainer').innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: rgba(255,255,255,0.6);">
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
+                        <p>Gagal memuat projects. Silakan refresh halaman.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // No contact form handler needed - using social media links instead
+
+        // Show Projects directly from landing page
+        function showProjects() {
+            isInWorld = true;
+            
+            // Hide landing page
+            gsap.to('#landingPage', {
+                opacity: 0,
+                duration: 0.8,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                    document.getElementById('landingPage').classList.add('hidden');
+                }
+            });
+
+            // 360 rotation animation
+            if (headModel) {
+                gsap.to(headModel.rotation, {
+                    y: Math.PI * 2 + headModel.rotation.y,
+                    duration: 2,
+                    ease: 'power2.inOut'
+                });
+            }
+
+            // Camera zoom
+            gsap.to(camera.position, {
+                z: 3,
+                duration: 2,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                    // Show main content and switch to portfolio tab
+                    document.getElementById('mainContent').classList.add('active');
+                    showSection('portfolio');
+                }
+            });
+        }
+
+        // Show Contact directly from landing page
+        function showContact() {
+            isInWorld = true;
+            
+            // Hide landing page
+            gsap.to('#landingPage', {
+                opacity: 0,
+                duration: 0.8,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                    document.getElementById('landingPage').classList.add('hidden');
+                }
+            });
+
+            // 360 rotation animation
+            if (headModel) {
+                gsap.to(headModel.rotation, {
+                    y: Math.PI * 2 + headModel.rotation.y,
+                    duration: 2,
+                    ease: 'power2.inOut'
+                });
+            }
+
+            // Camera zoom
+            gsap.to(camera.position, {
+                z: 3,
+                duration: 2,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                    // Show main content and switch to contact tab
+                    document.getElementById('mainContent').classList.add('active');
+                    showSection('contact');
+                }
+            });
+        }
+
+        // Exit world back to landing
+        function exitWorld() {
+            isInWorld = false;
+            is360Mode = false;
+            isDragging = false;
+            document.body.style.cursor = 'default';
+            
+            // Hide main content and all sections
+            document.getElementById('mainContent').classList.remove('active');
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.remove('active');
+                section.style.display = 'none';
+            });
+            
+            // Reset tabs
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('eduTab').classList.add('active');
+            
+            // Show landing page
+            document.getElementById('landingPage').classList.remove('hidden');
+            gsap.to('#landingPage', {
+                opacity: 1,
+                duration: 0.8,
+                ease: 'power2.inOut'
+            });
+
+            // Reset camera
+            gsap.to(camera.position, {
+                z: 5,
+                x: 0,
+                y: 0,
+                duration: 1.5,
+                ease: 'power2.inOut'
+            });
+
+            // Reset model rotation
+            if (headModel) {
+                gsap.to(headModel.rotation, {
+                    x: 0,
+                    y: 0,
+                    duration: 1.5,
+                    ease: 'power2.inOut'
+                });
+            }
+        }
+
+        // Responsive
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            particleCanvas.width = window.innerWidth;
+            particleCanvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

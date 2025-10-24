@@ -1,0 +1,9 @@
+<!-- SVG Placeholder for Project -->
+<svg width="800" height="600" xmlns="http://www.w3.org/2000/svg">
+  <rect width="800" height="600" fill="#764ba2"/>
+  <rect x="200" y="150" width="400" height="300" rx="20" fill="#ffffff" opacity="0.2"/>
+  <circle cx="400" cy="200" r="50" fill="#ffffff" opacity="0.3"/>
+  <rect x="250" y="280" width="300" height="20" rx="10" fill="#ffffff" opacity="0.3"/>
+  <rect x="250" y="320" width="200" height="20" rx="10" fill="#ffffff" opacity="0.3"/>
+  <text x="400" y="500" font-family="Arial" font-size="32" fill="#ffffff" text-anchor="middle">Project Image</text>
+</svg>
